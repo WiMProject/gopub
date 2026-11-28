@@ -5,60 +5,54 @@ namespace App\Http\Controllers;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
-    /**
-     * Check if user is admin.
-     */
-    private function checkAdmin()
-    {
-        if (!auth()->user() || !auth()->user()->isAdmin()) {
-            abort(403, 'You do not have permission to access this resource.');
-        }
-    }
+    private const SORTABLE = ['name', 'email', 'institution', 'created_at'];
+
     /**
      * Display a listing of the resource.
      */
     public function index(Request $request)
     {
-        $this->checkAdmin();
-        $query = User::query();
-        
-        // Search
-        if ($request->has('search') && !empty($request->search)) {
-            $search = $request->search;
-            $query->where(function($q) use ($search) {
+        Gate::authorize('viewAny', User::class);
+
+        $query = User::query()->with('role')->withCount('publications');
+
+        $search = $request->input('search');
+        if (is_string($search) && $search !== '') {
+            $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('institution', 'like', "%{$search}%");
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('institution', 'like', "%{$search}%");
             });
         }
-        
-        // Filter by role
-        if ($request->has('role') && !empty($request->role)) {
-            $query->whereHas('role', function($q) use ($request) {
-                $q->where('name', $request->role);
+
+        $role = $request->input('role');
+        if (is_string($role) && in_array($role, [Role::ADMIN, Role::PUBLISHER, Role::USER], true)) {
+            $query->whereHas('role', function ($q) use ($role) {
+                $q->where('name', $role);
             });
         }
-        
-        // Sort
-        $sort = $request->sort ?? 'name';
-        $order = $request->order ?? 'asc';
-        $query->orderBy($sort, $order);
-        
-        $users = $query->paginate(10);
+
+        $sort = $request->input('sort');
+        $sort = is_string($sort) && in_array($sort, self::SORTABLE, true) ? $sort : 'name';
+
+        $order = $request->input('order');
+        $order = $order === 'desc' ? 'desc' : 'asc';
+
+        $users = $query->orderBy($sort, $order)->paginate(10)->withQueryString();
         $roles = Role::all();
-        
+
         return view('users.index', [
             'users' => $users,
             'roles' => $roles,
-            'search' => $request->search,
-            'role' => $request->role,
+            'search' => is_string($search) ? $search : null,
+            'role' => is_string($role) ? $role : null,
             'sort' => $sort,
-            'order' => $order
+            'order' => $order,
         ]);
     }
 
@@ -67,8 +61,10 @@ class UserController extends Controller
      */
     public function create()
     {
-        $this->checkAdmin();
+        Gate::authorize('create', User::class);
+
         $roles = Role::all();
+
         return view('users.create', compact('roles'));
     }
 
@@ -77,26 +73,27 @@ class UserController extends Controller
      */
     public function store(Request $request)
     {
-        $this->checkAdmin();
+        Gate::authorize('create', User::class);
+
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8|confirmed',
-            'role_id' => 'required|exists:roles,id',
-            'bio' => 'nullable|string',
-            'institution' => 'nullable|string|max:255',
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'role_id' => ['required', 'exists:roles,id'],
+            'bio' => ['nullable', 'string'],
+            'institution' => ['nullable', 'string', 'max:255'],
         ]);
-        
+
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
+            'password' => $validated['password'],
             'role_id' => $validated['role_id'],
-            'bio' => $validated['bio'],
-            'institution' => $validated['institution'],
+            'bio' => $validated['bio'] ?? null,
+            'institution' => $validated['institution'] ?? null,
         ]);
-        
-        return redirect()->route('users.show', $user->id)
+
+        return redirect()->route('users.show', $user)
             ->with('success', 'User created successfully.');
     }
 
@@ -105,7 +102,10 @@ class UserController extends Controller
      */
     public function show(User $user)
     {
-        $this->checkAdmin();
+        Gate::authorize('view', $user);
+
+        $user->load(['role', 'publications'])->loadCount('publications');
+
         return view('users.show', compact('user'));
     }
 
@@ -114,8 +114,10 @@ class UserController extends Controller
      */
     public function edit(User $user)
     {
-        $this->checkAdmin();
+        Gate::authorize('update', $user);
+
         $roles = Role::all();
+
         return view('users.edit', compact('user', 'roles'));
     }
 
@@ -124,77 +126,101 @@ class UserController extends Controller
      */
     public function update(Request $request, User $user)
     {
-        $this->checkAdmin();
+        Gate::authorize('update', $user);
+
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
-            'password' => 'nullable|string|min:8|confirmed',
-            'role_id' => 'required|exists:roles,id',
-            'bio' => 'nullable|string',
-            'institution' => 'nullable|string|max:255',
+            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'role_id' => ['required', 'exists:roles,id'],
+            'bio' => ['nullable', 'string'],
+            'institution' => ['nullable', 'string', 'max:255'],
         ]);
-        
-        $user->name = $validated['name'];
-        $user->email = $validated['email'];
-        
-        if ($request->filled('password')) {
-            $user->password = Hash::make($validated['password']);
+
+        $adminRoleId = Role::where('name', Role::ADMIN)->value('id');
+
+        if ($user->isAdmin() && (int) $validated['role_id'] !== (int) $adminRoleId) {
+            $adminCount = User::where('role_id', $adminRoleId)->count();
+
+            if ($adminCount <= 1) {
+                return back()->withInput()
+                    ->with('error', 'Cannot remove the last admin account.');
+            }
         }
-        
-        $user->role_id = $validated['role_id'];
-        $user->bio = $validated['bio'];
-        $user->institution = $validated['institution'];
-        
+
+        $user->fill([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'role_id' => $validated['role_id'],
+            'bio' => $validated['bio'] ?? null,
+            'institution' => $validated['institution'] ?? null,
+        ]);
+
+        if (! empty($validated['password'])) {
+            $user->password = $validated['password'];
+        }
+
         $user->save();
-        
-        return redirect()->route('users.show', $user->id)
+
+        return redirect()->route('users.show', $user)
             ->with('success', 'User updated successfully.');
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(User $user)
+    public function destroy(Request $request, User $user)
     {
-        $this->checkAdmin();
-        // Prevent deleting self
-        if ($user->id === auth()->id()) {
+        if ($user->id === $request->user()->id) {
             return redirect()->route('users.index')
                 ->with('error', 'You cannot delete your own account.');
         }
-        
+
+        Gate::authorize('delete', $user);
+
+        $user->publications()->get()->each->delete();
         $user->delete();
-        
+
         return redirect()->route('users.index')
             ->with('success', 'User deleted successfully.');
     }
-    
+
     /**
      * Get user suggestions for autocomplete.
      */
     public function suggestions(Request $request)
     {
-        $this->checkAdmin();
+        Gate::authorize('viewAny', User::class);
+
         $query = $request->query('query');
-        
-        if (!$query || strlen($query) < 2) {
+
+        if (! is_string($query)) {
             return response()->json([]);
         }
-        
-        $suggestions = User::where('name', 'like', "%{$query}%")
-            ->orWhere('email', 'like', "%{$query}%")
-            ->orWhere('institution', 'like', "%{$query}%")
+
+        $query = trim($query);
+
+        if (mb_strlen($query) < 2) {
+            return response()->json([]);
+        }
+
+        $suggestions = User::query()
+            ->where(function ($q) use ($query) {
+                $q->where('name', 'like', "%{$query}%")
+                    ->orWhere('email', 'like', "%{$query}%")
+                    ->orWhere('institution', 'like', "%{$query}%");
+            })
             ->limit(10)
             ->get(['id', 'name', 'email', 'institution'])
-            ->map(function($item) {
+            ->map(function ($item) {
                 return [
                     'id' => $item->id,
                     'text' => $item->name,
                     'email' => $item->email,
-                    'institution' => $item->institution
+                    'institution' => $item->institution,
                 ];
             });
-        
+
         return response()->json($suggestions);
     }
 }

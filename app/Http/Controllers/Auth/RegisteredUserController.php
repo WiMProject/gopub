@@ -9,7 +9,6 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Illuminate\View\View;
 
@@ -34,13 +33,17 @@ class RegisteredUserController extends Controller
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
-        // Get the default user role
-        $userRole = Role::where('name', 'user')->first();
+        // Get (or create) the default user role so registration never crashes
+        // when the database has not been seeded yet.
+        $userRole = Role::firstOrCreate(
+            ['name' => Role::USER],
+            ['description' => 'Regular user with limited access']
+        );
 
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
-            'password' => Hash::make($request->password),
+            'password' => $request->password,
             'role_id' => $userRole->id,
         ]);
 

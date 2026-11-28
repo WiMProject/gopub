@@ -1,149 +1,129 @@
 <x-modern-layout>
     <div class="mb-4">
-        <a href="{{ route('publications.index') }}" class="btn btn-sm btn-outline-secondary">
-            <i class="fas fa-arrow-left mr-1"></i> Back to Publications
+        <a href="{{ Auth::check() ? route('publications.index') : route('search') }}" class="btn btn-sm btn-outline-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Publications
         </a>
     </div>
-    
-    <div class="card mb-4">
+
+    <article class="card mb-4">
         <div class="card-body">
-            <div class="d-flex justify-content-between align-items-start mb-4">
-                <div>
-                    <span class="badge badge-primary mb-2">{{ ucfirst($publication->publication_type) }}</span>
-                    <h1 style="font-size: 1.75rem; font-weight: 700; margin-bottom: 0.5rem;">{{ $publication->title }}</h1>
-                    <p style="color: #6b7280; margin-bottom: 0;">
-                        By: {{ $publication->authors }}
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                <div style="flex: 1 1 420px;">
+                    <span class="badge badge-primary">{{ ucfirst($publication->publication_type) }}</span>
+                    <h1 style="font-size: 1.8rem; font-weight: 800; letter-spacing: -.03em; margin: 12px 0 8px;">
+                        {{ $publication->title }}
+                    </h1>
+                    <p class="text-secondary" style="margin: 0;">
+                        <i class="fas fa-user"></i> {{ $publication->authors }}
                     </p>
                 </div>
-                
-                <div class="text-right">
-                    <div style="color: #6b7280; font-size: 0.875rem; margin-bottom: 0.5rem;">
-                        <i class="fas fa-calendar-alt mr-1"></i> {{ $publication->created_at->format('M d, Y') }}
-                    </div>
-                    <div style="color: #6b7280; font-size: 0.875rem; margin-bottom: 0.5rem;">
-                        <i class="fas fa-eye mr-1"></i> {{ $publication->views }} views
-                    </div>
-                    <div style="color: #6b7280; font-size: 0.875rem;">
-                        <i class="fas fa-download mr-1"></i> {{ $publication->downloads }} downloads
-                    </div>
+
+                <div class="pub-meta" style="flex-wrap: wrap; justify-content: flex-end;">
+                    <span><i class="fas fa-calendar-alt"></i>{{ $publication->created_at->format('M d, Y') }}</span>
+                    <span><i class="fas fa-eye"></i>{{ $publication->views }} views</span>
+                    <span><i class="fas fa-download"></i>{{ $publication->downloads }} downloads</span>
                 </div>
             </div>
-            
-            <div class="mb-4">
-                <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.75rem;">Abstract</h2>
-                <div style="background-color: #f9fafb; border-radius: 0.375rem; padding: 1.5rem; border-left: 4px solid #3b82f6;">
-                    {{ $publication->abstract }}
-                </div>
-            </div>
-            
-            @if($publication->keywords)
-                <div class="mb-4">
-                    <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.75rem;">Keywords</h2>
-                    <div>
+
+            <div class="prose">
+                <h2>Abstract</h2>
+                <div class="callout">{{ $publication->abstract }}</div>
+
+                @if($publication->keywords)
+                    <h2>Keywords</h2>
+                    <div class="pub-tags">
                         @foreach(explode(',', $publication->keywords) as $keyword)
-                            <span style="display: inline-block; background-color: #e0f2fe; color: #0369a1; font-size: 0.875rem; padding: 0.25rem 0.75rem; border-radius: 9999px; margin-right: 0.5rem; margin-bottom: 0.5rem;">
-                                {{ trim($keyword) }}
-                            </span>
+                            <span class="tag">{{ trim($keyword) }}</span>
                         @endforeach
                     </div>
-                </div>
-            @endif
-            
-            <div class="mb-4">
-                <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.75rem;">Content</h2>
-                <div style="line-height: 1.7;">
-                    {{ $publication->content }}
-                </div>
+                @endif
+
+                <h2>Content</h2>
+                <div style="white-space: pre-line;">{{ $publication->content }}</div>
             </div>
-            
+
             @if($publication->file_path)
-                <div class="mb-4">
-                    <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.75rem;">Attachment</h2>
-                    <a href="{{ route('publications.download', $publication->id) }}" class="btn btn-outline-primary">
-                        <i class="fas fa-download mr-1"></i> Download File
+                <div style="margin-top: 24px;">
+                    <a href="{{ route('publications.download', $publication->id) }}" class="btn btn-primary">
+                        <i class="fas fa-download"></i> Download Attachment
                     </a>
                 </div>
             @endif
-            
-            <div class="d-flex justify-content-between align-items-center mt-5 pt-4" style="border-top: 1px solid #e5e7eb;">
+
+            <div class="form-actions">
                 <div>
                     <span class="badge {{ $publication->status == 'published' ? 'badge-success' : ($publication->status == 'draft' ? 'badge-secondary' : 'badge-danger') }}">
                         {{ ucfirst($publication->status) }}
                     </span>
                 </div>
-                
-                <div>
+
+                <div class="d-flex gap-2 flex-wrap">
                     @if(Auth::check() && (Auth::user()->isAdmin() || Auth::id() === $publication->user_id))
-                        <a href="{{ route('publications.edit', $publication->id) }}" class="btn btn-sm btn-outline-primary mr-2">
-                            <i class="fas fa-edit mr-1"></i> Edit
+                        <a href="{{ route('publications.edit', $publication->id) }}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-edit"></i> Edit
                         </a>
-                        
-                        <form method="POST" action="{{ route('publications.destroy', $publication->id) }}" style="display: inline-block;">
+                        <form method="POST" action="{{ route('publications.destroy', $publication->id) }}">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Are you sure you want to delete this publication?')">
-                                <i class="fas fa-trash-alt mr-1"></i> Delete
+                                <i class="fas fa-trash-alt"></i> Delete
                             </button>
                         </form>
                     @endif
                 </div>
             </div>
         </div>
-    </div>
-    
+    </article>
+
     <div class="card">
         <div class="card-header">
-            <h2 style="font-size: 1.25rem; font-weight: 600; margin: 0;">Publication Details</h2>
+            <h2 class="card-title">Publication Details</h2>
         </div>
         <div class="card-body">
             <div class="row">
                 <div class="col-12 col-md-6">
-                    <table class="table table-borderless">
-                        <tbody>
-                            <tr>
-                                <th style="width: 150px; padding-left: 0;">Publication Type</th>
-                                <td>{{ ucfirst($publication->publication_type) }}</td>
-                            </tr>
-                            <tr>
-                                <th style="width: 150px; padding-left: 0;">Author(s)</th>
-                                <td>{{ $publication->authors }}</td>
-                            </tr>
-                            <tr>
-                                <th style="width: 150px; padding-left: 0;">Published By</th>
-                                <td>{{ $publication->user->name }}</td>
-                            </tr>
-                            <tr>
-                                <th style="width: 150px; padding-left: 0;">Institution</th>
-                                <td>{{ $publication->user->institution ?? 'Not specified' }}</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <div class="meta-list" style="margin-top: 0; padding-top: 0; border-top: 0;">
+                        <div class="meta-row">
+                            <span>Publication Type</span>
+                            <span>{{ ucfirst($publication->publication_type) }}</span>
+                        </div>
+                        <div class="meta-row">
+                            <span>Author(s)</span>
+                            <span>{{ $publication->authors }}</span>
+                        </div>
+                        <div class="meta-row">
+                            <span>Published By</span>
+                            <span>{{ $publication->user->name }}</span>
+                        </div>
+                        <div class="meta-row">
+                            <span>Institution</span>
+                            <span>{{ $publication->user->institution ?? 'Not specified' }}</span>
+                        </div>
+                    </div>
                 </div>
                 <div class="col-12 col-md-6">
-                    <table class="table table-borderless">
-                        <tbody>
-                            <tr>
-                                <th style="width: 150px; padding-left: 0;">Status</th>
-                                <td>
-                                    <span class="badge {{ $publication->status == 'published' ? 'badge-success' : ($publication->status == 'draft' ? 'badge-secondary' : 'badge-danger') }}">
-                                        {{ ucfirst($publication->status) }}
-                                    </span>
-                                </td>
-                            </tr>
-                            <tr>
-                                <th style="width: 150px; padding-left: 0;">Published Date</th>
-                                <td>{{ $publication->created_at->format('M d, Y') }}</td>
-                            </tr>
-                            <tr>
-                                <th style="width: 150px; padding-left: 0;">Views</th>
-                                <td>{{ $publication->views }}</td>
-                            </tr>
-                            <tr>
-                                <th style="width: 150px; padding-left: 0;">Downloads</th>
-                                <td>{{ $publication->downloads }}</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <div class="meta-list" style="margin-top: 0; padding-top: 0; border-top: 0;">
+                        <div class="meta-row">
+                            <span>Status</span>
+                            <span>
+                                <span class="badge {{ $publication->status == 'published' ? 'badge-success' : ($publication->status == 'draft' ? 'badge-secondary' : 'badge-danger') }}">
+                                    {{ ucfirst($publication->status) }}
+                                </span>
+                            </span>
+                        </div>
+                        <div class="meta-row">
+                            <span>Published Date</span>
+                            <span>{{ $publication->created_at->format('M d, Y') }}</span>
+                        </div>
+                        <div class="meta-row">
+                            <span>Views</span>
+                            <span>{{ $publication->views }}</span>
+                        </div>
+                        <div class="meta-row">
+                            <span>Downloads</span>
+                            <span>{{ $publication->downloads }}</span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 
 class UserSeeder extends Seeder
 {
@@ -14,43 +13,59 @@ class UserSeeder extends Seeder
      */
     public function run(): void
     {
-        // Get role IDs
-        $adminRole = Role::where('name', 'admin')->first();
-        $publisherRole = Role::where('name', 'publisher')->first();
-        $userRole = Role::where('name', 'user')->first();
+        $adminRole = Role::where('name', Role::ADMIN)->firstOrFail();
+        $publisherRole = Role::where('name', Role::PUBLISHER)->firstOrFail();
+        $userRole = Role::where('name', Role::USER)->firstOrFail();
 
-        // Create admin user
-        User::create([
-            'name' => 'Admin User',
-            'email' => 'admin@example.com',
-            'password' => Hash::make('password'),
-            'role_id' => $adminRole->id,
-            'bio' => 'System administrator',
-            'institution' => 'GoPub Organization'
+        // Accounts documented in the README.
+        $this->seedUser('admin@gopub.com', 'Admin User', $adminRole->id, 'System administrator', 'GoPub Organization');
+        $this->seedUser('publisher@gopub.com', 'Publisher User', $publisherRole->id, 'Demo publisher account', 'GoPub Organization');
+        $this->seedUser('user@gopub.com', 'Regular User', $userRole->id, 'Demo regular user account', 'GoPub Organization');
+
+        // Extra demo accounts used by the publication seeder.
+        for ($i = 1; $i <= 100; $i++) {
+            $this->seedUser(
+                "publisher{$i}@example.com",
+                "Publisher {$i}",
+                $publisherRole->id,
+                "Publisher bio {$i}",
+                "Institution {$i}"
+            );
+
+            $this->seedUser(
+                "user{$i}@example.com",
+                "User {$i}",
+                $userRole->id,
+                "User bio {$i}",
+                'Institution '.($i + 100)
+            );
+        }
+    }
+
+    /**
+     * Create the user when missing, or update the existing demo account
+     * without re-hashing its password on every seed run.
+     */
+    private function seedUser(
+        string $email,
+        string $name,
+        int $roleId,
+        ?string $bio,
+        ?string $institution
+    ): void {
+        $user = User::firstOrNew(['email' => $email]);
+
+        $user->fill([
+            'name' => $name,
+            'role_id' => $roleId,
+            'bio' => $bio,
+            'institution' => $institution,
         ]);
 
-        // Create publisher users (100 users)
-        for ($i = 1; $i <= 100; $i++) {
-            User::create([
-                'name' => "Publisher $i",
-                'email' => "publisher$i@example.com",
-                'password' => Hash::make('password'),
-                'role_id' => $publisherRole->id,
-                'bio' => "Publisher bio $i",
-                'institution' => "Institution $i"
-            ]);
+        if (! $user->exists) {
+            $user->password = 'password';
         }
 
-        // Create regular users (100 users)
-        for ($i = 1; $i <= 100; $i++) {
-            User::create([
-                'name' => "User $i",
-                'email' => "user$i@example.com",
-                'password' => Hash::make('password'),
-                'role_id' => $userRole->id,
-                'bio' => "User bio $i",
-                'institution' => "Institution " . ($i + 100)
-            ]);
-        }
+        $user->save();
     }
 }

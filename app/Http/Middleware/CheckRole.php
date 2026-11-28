@@ -13,18 +13,15 @@ class CheckRole
      *
      * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
      */
-    public function handle(Request $request, Closure $next, string $role): Response
+    public function handle(Request $request, Closure $next, string ...$roles): Response
     {
-        // Pastikan user sudah login dan memiliki role yang sesuai
-        if (!$request->user()) {
+        $user = $request->user();
+
+        if (! $user) {
             abort(403, 'Unauthorized action. Please login.');
         }
-        
-        // Debug untuk melihat role user
-        \Log::debug('User role: ' . ($request->user()->role ? $request->user()->role->name : 'no role'));
-        \Log::debug('Required role: ' . $role);
-        
-        if (!$request->user()->hasRole($role)) {
+
+        if ($roles !== [] && ! $user->hasAnyRole($roles)) {
             abort(403, 'You do not have permission to access this resource.');
         }
 

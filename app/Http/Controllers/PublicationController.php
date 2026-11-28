@@ -4,51 +4,54 @@ namespace App\Http\Controllers;
 
 use App\Models\Publication;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class PublicationController extends Controller
 {
+    private const SORTABLE = ['created_at', 'title', 'views', 'downloads'];
+
     /**
      * Display a listing of the resource.
      */
     public function index(Request $request)
     {
+        $user = $request->user();
         $query = Publication::query();
-        
-        // Search
-        if ($request->has('search') && !empty($request->search)) {
-            $search = $request->search;
-            $query->where(function($q) use ($search) {
+
+        $search = $request->input('search');
+        if (is_string($search) && $search !== '') {
+            $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('authors', 'like', "%{$search}%")
-                  ->orWhere('keywords', 'like', "%{$search}%");
+                    ->orWhere('authors', 'like', "%{$search}%")
+                    ->orWhere('keywords', 'like', "%{$search}%");
             });
         }
-        
-        // Filter by type
-        if ($request->has('type') && !empty($request->type)) {
-            $query->where('publication_type', $request->type);
+
+        $type = $request->input('type');
+        if (is_string($type) && in_array($type, Publication::TYPES, true)) {
+            $query->where('publication_type', $type);
         }
-        
-        // Filter by user if not admin
-        if (!Auth::user()->isAdmin()) {
-            $query->where('user_id', Auth::id());
+
+        if (! $user->isAdmin()) {
+            $query->where('user_id', $user->id);
         }
-        
-        // Sort
-        $sort = $request->sort ?? 'created_at';
-        $order = $request->order ?? 'desc';
-        $query->orderBy($sort, $order);
-        
-        $publications = $query->paginate(10);
-        
+
+        $sort = $request->input('sort');
+        $sort = is_string($sort) && in_array($sort, self::SORTABLE, true) ? $sort : 'created_at';
+
+        $order = $request->input('order');
+        $order = $order === 'asc' ? 'asc' : 'desc';
+
+        $publications = $query->orderBy($sort, $order)->paginate(10)->withQueryString();
+
         return view('publications.index', [
             'publications' => $publications,
-            'search' => $request->search,
-            'type' => $request->type,
+            'search' => is_string($search) ? $search : null,
+            'type' => is_string($type) ? $type : null,
             'sort' => $sort,
-            'order' => $order
+            'order' => $order,
         ]);
     }
 
@@ -57,6 +60,8 @@ class PublicationController extends Controller
      */
     public function create()
     {
+        Gate::authorize('create', Publication::class);
+
         return view('publications.create');
     }
 
@@ -65,43 +70,55 @@ class PublicationController extends Controller
      */
     public function store(Request $request)
     {
-        // Validasi input tanpa file
+        Gate::authorize('create', Publication::class);
+
         $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'publication_type' => 'required|string|max:50',
-            'authors' => 'required|string|max:255',
-            'keywords' => 'nullable|string|max:255',
-            'abstract' => 'required|string',
-            'content' => 'required|string',
+            'title' => ['required', 'string', 'max:255'],
+            'publication_type' => ['required', 'string', Rule::in(Publication::TYPES)],
+            'authors' => ['required', 'string', 'max:255'],
+            'keywords' => ['nullable', 'string', 'max:255'],
+            'abstract' => ['required', 'string'],
+            'content' => ['required', 'string'],
+            'file' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
         ]);
-        
-        // Buat publikasi baru
-        $publication = new Publication();
-        $publication->title = $request->title;
-        $publication->publication_type = $request->publication_type;
-        $publication->authors = $request->authors;
-        $publication->keywords = $request->keywords;
-        $publication->abstract = $request->abstract;
-        $publication->content = $request->content;
-        $publication->user_id = Auth::id();
-        $publication->status = Auth::user()->isAdmin() ? 'published' : 'draft';
-        
-        // Simpan publikasi
+
+        $publication = new Publication($validated);
+        $publication->user_id = $request->user()->id;
+        $publication->status = $request->user()->isAdmin()
+            ? Publication::STATUS_PUBLISHED
+            : Publication::STATUS_DRAFT;
+
+        if ($request->hasFile('file')) {
+            $publication->file_path = $request->file('file')->store('publications', 'public');
+        }
+
         $publication->save();
-        
-        // Redirect ke halaman detail publikasi
-        return redirect()->route('publications.show', $publication->id)
+
+        return redirect()->route('publications.show', $publication)
             ->with('success', 'Publication created successfully.');
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(Publication $publication)
+    public function show(Request $request, Publication $publication)
     {
-        // Increment view count
-        $publication->increment('views');
-        
+        if (Gate::denies('view', $publication)) {
+            abort(404);
+        }
+
+        $publication->loadMissing('user');
+
+        $user = $request->user();
+        $viewKey = 'publication_viewed_'.$publication->id;
+
+        if ($publication->isPublished()
+            && (! $user || $user->id !== $publication->user_id)
+            && ! $request->session()->has($viewKey)) {
+            $publication->increment('views');
+            $request->session()->put($viewKey, true);
+        }
+
         return view('publications.show', compact('publication'));
     }
 
@@ -110,12 +127,8 @@ class PublicationController extends Controller
      */
     public function edit(Publication $publication)
     {
-        // Check if user is authorized to edit
-        if (!Auth::user()->isAdmin() && Auth::id() !== $publication->user_id) {
-            return redirect()->route('publications.index')
-                ->with('error', 'You are not authorized to edit this publication.');
-        }
-        
+        Gate::authorize('update', $publication);
+
         return view('publications.edit', compact('publication'));
     }
 
@@ -124,36 +137,40 @@ class PublicationController extends Controller
      */
     public function update(Request $request, Publication $publication)
     {
-        // Check if user is authorized to update
-        if (!Auth::user()->isAdmin() && Auth::id() !== $publication->user_id) {
-            return redirect()->route('publications.index')
-                ->with('error', 'You are not authorized to update this publication.');
-        }
-        
+        Gate::authorize('update', $publication);
+
         $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'publication_type' => 'required|string|max:50',
-            'authors' => 'required|string|max:255',
-            'keywords' => 'nullable|string|max:255',
-            'abstract' => 'required|string',
-            'content' => 'required|string',
-            'status' => 'nullable|string|in:draft,published,rejected',
+            'title' => ['required', 'string', 'max:255'],
+            'publication_type' => ['required', 'string', Rule::in(Publication::TYPES)],
+            'authors' => ['required', 'string', 'max:255'],
+            'keywords' => ['nullable', 'string', 'max:255'],
+            'abstract' => ['required', 'string'],
+            'content' => ['required', 'string'],
+            'status' => ['nullable', 'string', Rule::in([
+                Publication::STATUS_DRAFT,
+                Publication::STATUS_PUBLISHED,
+                Publication::STATUS_REJECTED,
+            ])],
+            'file' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
         ]);
-        
-        // Update status only if admin
-        if (Auth::user()->isAdmin() && $request->has('status')) {
-            $publication->status = $request->status;
+
+        $publication->fill($validated);
+
+        if ($request->user()->isAdmin() && array_key_exists('status', $validated)) {
+            $publication->status = $validated['status'] ?? Publication::STATUS_DRAFT;
         }
-        
-        $publication->title = $request->title;
-        $publication->publication_type = $request->publication_type;
-        $publication->authors = $request->authors;
-        $publication->keywords = $request->keywords;
-        $publication->abstract = $request->abstract;
-        $publication->content = $request->content;
+
+        if ($request->hasFile('file')) {
+            if ($publication->file_path) {
+                Storage::disk('public')->delete($publication->file_path);
+            }
+
+            $publication->file_path = $request->file('file')->store('publications', 'public');
+        }
+
         $publication->save();
-        
-        return redirect()->route('publications.show', $publication->id)
+
+        return redirect()->route('publications.show', $publication)
             ->with('success', 'Publication updated successfully.');
     }
 
@@ -162,66 +179,75 @@ class PublicationController extends Controller
      */
     public function destroy(Publication $publication)
     {
-        // Check if user is authorized to delete
-        if (!Auth::user()->isAdmin() && Auth::id() !== $publication->user_id) {
-            return redirect()->route('publications.index')
-                ->with('error', 'You are not authorized to delete this publication.');
-        }
-        
-        // Delete file if exists
-        if ($publication->file_path && file_exists(public_path($publication->file_path))) {
-            unlink(public_path($publication->file_path));
-        }
-        
+        Gate::authorize('delete', $publication);
+
         $publication->delete();
-        
+
         return redirect()->route('publications.index')
             ->with('success', 'Publication deleted successfully.');
     }
-    
+
     /**
      * Download the publication file.
      */
     public function download(Publication $publication)
     {
-        // Increment download count
+        Gate::authorize('download', $publication);
+
+        if (! $publication->file_path || ! Storage::disk('public')->exists($publication->file_path)) {
+            return redirect()->route('publications.show', $publication)
+                ->with('error', 'The publication file is not available.');
+        }
+
         $publication->increment('downloads');
-        
-        // Redirect back with message
-        return redirect()->route('publications.show', $publication->id)
-            ->with('info', 'File download is temporarily disabled.');
+
+        return Storage::disk('public')->download(
+            $publication->file_path,
+            basename($publication->file_path)
+        );
     }
-    
+
     /**
      * Get publication title suggestions for autocomplete.
      */
     public function suggestions(Request $request)
     {
         $query = $request->query('query');
-        
-        if (!$query || strlen($query) < 2) {
+
+        if (! is_string($query)) {
             return response()->json([]);
         }
-        
-        $query = Publication::query();
-        
-        // Filter by user if not admin
-        if (!Auth::user()->isAdmin()) {
-            $query->where('user_id', Auth::id());
+
+        $query = trim($query);
+
+        if (mb_strlen($query) < 2) {
+            return response()->json([]);
         }
-        
-        $suggestions = $query->where('title', 'like', "%{$request->query('query')}%")
-            ->orWhere('authors', 'like', "%{$request->query('query')}%")
+
+        $user = $request->user();
+        $publications = Publication::query();
+
+        if (! $user) {
+            $publications->published();
+        } elseif (! $user->isAdmin()) {
+            $publications->where('user_id', $user->id);
+        }
+
+        $suggestions = $publications
+            ->where(function ($q) use ($query) {
+                $q->where('title', 'like', "%{$query}%")
+                    ->orWhere('authors', 'like', "%{$query}%");
+            })
             ->limit(10)
             ->get(['id', 'title', 'authors'])
-            ->map(function($item) {
+            ->map(function ($item) {
                 return [
                     'id' => $item->id,
                     'text' => $item->title,
-                    'authors' => $item->authors
+                    'authors' => $item->authors,
                 ];
             });
-        
+
         return response()->json($suggestions);
     }
 }

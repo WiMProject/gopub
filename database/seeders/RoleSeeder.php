@@ -14,21 +14,24 @@ class RoleSeeder extends Seeder
     {
         $roles = [
             [
-                'name' => 'admin',
-                'description' => 'Administrator with full access'
+                'name' => Role::ADMIN,
+                'description' => 'Administrator with full access',
             ],
             [
-                'name' => 'publisher',
-                'description' => 'Publisher with publication management access'
+                'name' => Role::PUBLISHER,
+                'description' => 'Publisher with publication management access',
             ],
             [
-                'name' => 'user',
-                'description' => 'Regular user with limited access'
-            ]
+                'name' => Role::USER,
+                'description' => 'Regular user with limited access',
+            ],
         ];
 
         foreach ($roles as $role) {
-            Role::create($role);
+            Role::updateOrCreate(
+                ['name' => $role['name']],
+                ['description' => $role['description']]
+            );
         }
     }
 }

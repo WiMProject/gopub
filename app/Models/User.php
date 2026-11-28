@@ -78,15 +78,25 @@ class User extends Authenticatable
      */
     public function hasRole(string $roleName): bool
     {
-        // Eager load role if not already loaded
-        if (!$this->relationLoaded('role')) {
+        if (! $this->relationLoaded('role')) {
             $this->load('role');
         }
-        
-        // Debug untuk melihat role user
-        \Log::debug('User role check: ' . ($this->role ? $this->role->name : 'no role') . ' === ' . $roleName);
-        
-        return $this->role && $this->role->name === $roleName;
+
+        return $this->role?->name === $roleName;
+    }
+
+    /**
+     * Check if user has any of the given roles.
+     *
+     * @param  array<int, string>  $roleNames
+     */
+    public function hasAnyRole(array $roleNames): bool
+    {
+        if (! $this->relationLoaded('role')) {
+            $this->load('role');
+        }
+
+        return in_array($this->role?->name, $roleNames, true);
     }
 
     /**
@@ -94,7 +104,7 @@ class User extends Authenticatable
      */
     public function isAdmin(): bool
     {
-        return $this->hasRole('admin');
+        return $this->hasRole(Role::ADMIN);
     }
 
     /**
@@ -102,6 +112,14 @@ class User extends Authenticatable
      */
     public function isPublisher(): bool
     {
-        return $this->hasRole('publisher');
+        return $this->hasRole(Role::PUBLISHER);
+    }
+
+    /**
+     * Check if user can create publications.
+     */
+    public function canPublish(): bool
+    {
+        return $this->isAdmin() || $this->isPublisher();
     }
 }

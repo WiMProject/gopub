@@ -69,6 +69,21 @@ GoPub is a modern web-based academic publishing platform built with Laravel. It 
 ### User Profile
 ![User Profile](screenshot/user-profile.png)
 
+### Profile Settings
+![Profile Settings](screenshot/profile-settings.png)
+
+### About Page
+![About](screenshot/about.png)
+
+### Contact Page
+![Contact](screenshot/contact.png)
+
+### Privacy Policy
+![Privacy](screenshot/privacy.png)
+
+### Terms of Service
+![Terms](screenshot/terms.png)
+
 ## Installation
 
 ### Requirements
@@ -181,12 +196,13 @@ After seeding, you can login with these accounts:
 
 ## Technology Stack
 
-- Backend: Laravel 11
-- Frontend: Blade Templates, Bootstrap
-- Database: MySQL
+- Backend: Laravel 12
+- Frontend: Blade Templates, custom design system (CSS)
+- Database: SQLite (dev) / MySQL (prod)
 - Authentication: Laravel Breeze
 - File Storage: Local Storage
-- Search: MySQL Full-Text Search
+- Search: Database search with auto-suggestions
+- Icons: Font Awesome 6 (served locally)
 
 ## Developer
 

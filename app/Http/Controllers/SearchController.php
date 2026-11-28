@@ -16,8 +16,11 @@ class SearchController extends Controller
     {
         $query = $request->query('query');
         $type = $request->query('type');
-        $sort = $request->query('sort', 'created_at');
-        $order = $request->query('order', 'desc');
+
+        // Whitelist sortable columns and order direction
+        $allowedSorts = ['created_at', 'title', 'views', 'downloads'];
+        $sort = in_array($request->query('sort'), $allowedSorts, true) ? $request->query('sort') : 'created_at';
+        $order = $request->query('order') === 'asc' ? 'asc' : 'desc';
         
         $publications = Publication::query()
             ->where('status', 'published');

@@ -78,19 +78,19 @@
                 </div>
                 
                 <div class="form-group mb-4">
-                    <label for="file" class="form-label">File (PDF, DOC, DOCX)</label>
+                    <label for="file" class="form-label">File (PDF, DOC, DOCX) <span style="color: #6b7280; font-weight: 400;">- optional, max 10 MB</span></label>
                     <div class="card p-3" style="background-color: #f9fafb;">
                         <div class="text-center">
                             <i class="fas fa-file-upload" style="font-size: 2rem; color: #6b7280; margin-bottom: 1rem;"></i>
-                            <p style="margin-bottom: 1rem;">File upload is temporarily disabled.</p>
-                            <!-- <input type="file" name="file" id="file" class="form-control"> -->
+                            <input type="file" name="file" id="file" class="form-control" accept=".pdf,.doc,.docx">
+                            <div class="form-text mt-2">Upload the full-text document of your publication (PDF, DOC, or DOCX, max 10 MB).</div>
                         </div>
                     </div>
                     @error('file')
                         <div class="form-text text-danger">{{ $message }}</div>
                     @enderror
                 </div>
-                
+
                 <div class="d-flex justify-content-between">
                     <a href="{{ route('publications.index') }}" class="btn btn-outline-secondary">
                         <i class="fas fa-arrow-left mr-1"></i> Cancel

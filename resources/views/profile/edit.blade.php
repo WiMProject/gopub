@@ -14,9 +14,9 @@
                     <h3 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 0.25rem;">{{ Auth::user()->name }}</h3>
                     <p style="color: #6b7280; margin-bottom: 1rem;">{{ Auth::user()->email }}</p>
                     
-                    @if(Auth::user()->role->name == 'admin')
+                    @if(Auth::user()->role && Auth::user()->role->name == 'admin')
                         <span class="badge badge-danger" style="font-size: 0.875rem; padding: 0.35rem 0.75rem;">Admin</span>
-                    @elseif(Auth::user()->role->name == 'publisher')
+                    @elseif(Auth::user()->role && Auth::user()->role->name == 'publisher')
                         <span class="badge badge-success" style="font-size: 0.875rem; padding: 0.35rem 0.75rem;">Publisher</span>
                     @else
                         <span class="badge badge-secondary" style="font-size: 0.875rem; padding: 0.35rem 0.75rem;">User</span>

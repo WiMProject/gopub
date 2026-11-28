@@ -1031,11 +1031,13 @@
                                 <i class="fas fa-tachometer-alt"></i> Dashboard
                             </a>
                         </li>
-                        <li class="nav-item">
-                            <a href="{{ route('publications.index') }}" class="nav-link {{ request()->routeIs('publications.*') ? 'active' : '' }}">
-                                <i class="fas fa-file-alt"></i> Publications
-                            </a>
-                        </li>
+                        @if(Auth::user()->hasAnyRole(['admin', 'publisher']))
+                            <li class="nav-item">
+                                <a href="{{ route('publications.index') }}" class="nav-link {{ request()->routeIs('publications.*') && !request()->routeIs('publications.explore') ? 'active' : '' }}">
+                                    <i class="fas fa-file-alt"></i> My Publications
+                                </a>
+                            </li>
+                        @endif
                         @if(Auth::user()->isAdmin())
                             <li class="nav-item">
                                 <a href="{{ route('users.index') }}" class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}">
@@ -1043,6 +1045,11 @@
                                 </a>
                             </li>
                         @endif
+                        <li class="nav-item">
+                            <a href="{{ route('publications.explore') }}" class="nav-link {{ request()->routeIs('publications.explore') ? 'active' : '' }}">
+                                <i class="fas fa-compass"></i> Explore
+                            </a>
+                        </li>
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle" id="userDropdown">
                                 <i class="fas fa-user-circle"></i> {{ Auth::user()->name }}
@@ -1061,6 +1068,11 @@
                             </div>
                         </li>
                     @else
+                        <li class="nav-item">
+                            <a href="{{ route('publications.explore') }}" class="nav-link {{ request()->routeIs('publications.explore') ? 'active' : '' }}">
+                                <i class="fas fa-compass"></i> Explore
+                            </a>
+                        </li>
                         <li class="nav-item">
                             <a href="{{ route('login') }}" class="nav-link {{ request()->routeIs('login') ? 'active' : '' }}">
                                 <i class="fas fa-sign-in-alt"></i> Login

@@ -82,11 +82,21 @@ class User extends Authenticatable
         if (!$this->relationLoaded('role')) {
             $this->load('role');
         }
-        
-        // Debug untuk melihat role user
-        \Log::debug('User role check: ' . ($this->role ? $this->role->name : 'no role') . ' === ' . $roleName);
-        
+
         return $this->role && $this->role->name === $roleName;
+    }
+
+    /**
+     * Check if user has any of the given roles.
+     */
+    public function hasAnyRole(array $roles): bool
+    {
+        // Eager load role if not already loaded
+        if (!$this->relationLoaded('role')) {
+            $this->load('role');
+        }
+
+        return $this->role && in_array($this->role->name, $roles, true);
     }
 
     /**

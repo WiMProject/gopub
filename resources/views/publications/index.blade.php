@@ -41,7 +41,16 @@
                         </select>
                     </div>
                     
-                    <div class="col-12 col-md-4 mb-3 mb-md-0">
+                    <div class="col-12 col-md-2 mb-3 mb-md-0">
+                        <select name="status" id="status" class="form-control">
+                            <option value="">All Status</option>
+                            <option value="draft" {{ ($status ?? '') == 'draft' ? 'selected' : '' }}>Draft</option>
+                            <option value="published" {{ ($status ?? '') == 'published' ? 'selected' : '' }}>Published</option>
+                            <option value="rejected" {{ ($status ?? '') == 'rejected' ? 'selected' : '' }}>Rejected</option>
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-md-3 mb-3 mb-md-0">
                         <div class="d-flex">
                             <select name="sort" id="sort" class="form-control mr-2">
                                 <option value="created_at" {{ ($sort ?? 'created_at') == 'created_at' ? 'selected' : '' }}>Date</option>
@@ -49,15 +58,15 @@
                                 <option value="views" {{ ($sort ?? '') == 'views' ? 'selected' : '' }}>Views</option>
                                 <option value="downloads" {{ ($sort ?? '') == 'downloads' ? 'selected' : '' }}>Downloads</option>
                             </select>
-                            
+
                             <select name="order" id="order" class="form-control">
                                 <option value="desc" {{ ($order ?? 'desc') == 'desc' ? 'selected' : '' }}>Desc</option>
                                 <option value="asc" {{ ($order ?? '') == 'asc' ? 'selected' : '' }}>Asc</option>
                             </select>
                         </div>
                     </div>
-                    
-                    <div class="col-12 col-md-4">
+
+                    <div class="col-12 col-md-3">
                         <button type="submit" class="btn btn-outline-primary btn-block">
                             <i class="fas fa-filter mr-1"></i> Apply Filters
                         </button>
@@ -96,6 +105,11 @@
                                         <a href="{{ route('publications.show', $publication->id) }}" style="color: #1f2937; text-decoration: none; font-weight: 500;">
                                             {{ \Illuminate\Support\Str::limit($publication->title, 50) }}
                                         </a>
+                                        @if(Auth::user()->isAdmin())
+                                            <div style="font-size: 0.75rem; color: #6b7280; margin-top: 2px;">
+                                                <i class="fas fa-user mr-1"></i>{{ $publication->user->name ?? 'Unknown' }}
+                                            </div>
+                                        @endif
                                     </td>
                                     <td style="text-align: center; vertical-align: middle; padding: 12px 16px;">
                                         <span style="font-size: 0.875rem; color: #6b7280;">{{ ucfirst($publication->publication_type) }}</span>

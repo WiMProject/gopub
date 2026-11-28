@@ -25,10 +25,10 @@ class UserController extends Controller
     public function index(Request $request)
     {
         $this->checkAdmin();
-        $query = User::query();
-        
+        $query = User::query()->with('role')->withCount('publications');
+
         // Search
-        if ($request->has('search') && !empty($request->search)) {
+        if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
@@ -36,20 +36,21 @@ class UserController extends Controller
                   ->orWhere('institution', 'like', "%{$search}%");
             });
         }
-        
+
         // Filter by role
-        if ($request->has('role') && !empty($request->role)) {
+        if ($request->filled('role')) {
             $query->whereHas('role', function($q) use ($request) {
                 $q->where('name', $request->role);
             });
         }
-        
-        // Sort
-        $sort = $request->sort ?? 'name';
-        $order = $request->order ?? 'asc';
+
+        // Sort (whitelist columns)
+        $allowedSorts = ['name', 'email', 'created_at', 'publications_count'];
+        $sort = in_array($request->query('sort'), $allowedSorts, true) ? $request->query('sort') : 'name';
+        $order = $request->query('order') === 'desc' ? 'desc' : 'asc';
         $query->orderBy($sort, $order);
-        
-        $users = $query->paginate(10);
+
+        $users = $query->paginate(10)->withQueryString();
         $roles = Role::all();
         
         return view('users.index', [
@@ -106,6 +107,10 @@ class UserController extends Controller
     public function show(User $user)
     {
         $this->checkAdmin();
+        $user->loadCount('publications');
+        $user->load(['publications' => function ($query) {
+            $query->latest()->take(20);
+        }]);
         return view('users.show', compact('user'));
     }
 

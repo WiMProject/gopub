@@ -1,15 +1,30 @@
 <x-modern-layout>
     <div class="mb-4">
-        <a href="{{ route('publications.index') }}" class="btn btn-sm btn-outline-secondary">
-            <i class="fas fa-arrow-left mr-1"></i> Back to Publications
-        </a>
+        @auth
+            @if(Auth::user()->hasAnyRole(['admin', 'publisher']))
+                <a href="{{ route('publications.index') }}" class="btn btn-sm btn-outline-secondary">
+                    <i class="fas fa-arrow-left mr-1"></i> Back to My Publications
+                </a>
+            @else
+                <a href="{{ route('publications.explore') }}" class="btn btn-sm btn-outline-secondary">
+                    <i class="fas fa-arrow-left mr-1"></i> Back to Explore
+                </a>
+            @endif
+        @else
+            <a href="{{ route('publications.explore') }}" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-arrow-left mr-1"></i> Back to Explore
+            </a>
+        @endauth
     </div>
-    
+
     <div class="card mb-4">
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-start mb-4">
                 <div>
                     <span class="badge badge-primary mb-2">{{ ucfirst($publication->publication_type) }}</span>
+                    @if($publication->status != 'published')
+                        <span class="badge {{ $publication->status == 'draft' ? 'badge-secondary' : 'badge-danger' }} mb-2 ml-1">{{ ucfirst($publication->status) }}</span>
+                    @endif
                     <h1 style="font-size: 1.75rem; font-weight: 700; margin-bottom: 0.5rem;">{{ $publication->title }}</h1>
                     <p style="color: #6b7280; margin-bottom: 0;">
                         By: {{ $publication->authors }}
@@ -59,9 +74,16 @@
             @if($publication->file_path)
                 <div class="mb-4">
                     <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.75rem;">Attachment</h2>
-                    <a href="{{ route('publications.download', $publication->id) }}" class="btn btn-outline-primary">
-                        <i class="fas fa-download mr-1"></i> Download File
-                    </a>
+                    @auth
+                        <a href="{{ route('publications.download', $publication->id) }}" class="btn btn-outline-primary">
+                            <i class="fas fa-download mr-1"></i> Download File ({{ strtoupper(pathinfo($publication->file_path, PATHINFO_EXTENSION)) }})
+                        </a>
+                    @else
+                        <div class="alert alert-info" style="margin-bottom: 0;">
+                            <i class="fas fa-lock mr-1"></i>
+                            <a href="{{ route('login') }}">Login</a> to download the full-text file.
+                        </div>
+                    @endauth
                 </div>
             @endif
             

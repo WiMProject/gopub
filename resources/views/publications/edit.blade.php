@@ -79,24 +79,24 @@
                 </div>
                 
                 <div class="form-group mb-4">
-                    <label for="file" class="form-label">File (PDF, DOC, DOCX)</label>
+                    <label for="file" class="form-label">File (PDF, DOC, DOCX) <span style="color: #6b7280; font-weight: 400;">- optional, max 10 MB</span></label>
                     <div class="card p-3" style="background-color: #f9fafb;">
                         <div class="text-center">
                             <i class="fas fa-file-upload" style="font-size: 2rem; color: #6b7280; margin-bottom: 1rem;"></i>
-                            <p style="margin-bottom: 1rem;">File upload is temporarily disabled.</p>
                             @if($publication->file_path)
-                                <div class="alert alert-info">
+                                <div class="alert alert-info" style="margin-bottom: 1rem;">
                                     <i class="fas fa-file mr-1"></i> Current file: {{ basename($publication->file_path) }}
                                 </div>
                             @endif
-                            <!-- <input type="file" name="file" id="file" class="form-control"> -->
+                            <input type="file" name="file" id="file" class="form-control" accept=".pdf,.doc,.docx">
+                            <div class="form-text mt-2">Upload a new file to replace the current one (PDF, DOC, or DOCX, max 10 MB).</div>
                         </div>
                     </div>
                     @error('file')
                         <div class="form-text text-danger">{{ $message }}</div>
                     @enderror
                 </div>
-                
+
                 @if(Auth::user()->isAdmin())
                     <div class="form-group mb-4">
                         <label for="status" class="form-label">Status</label>
@@ -108,6 +108,12 @@
                         @error('status')
                             <div class="form-text text-danger">{{ $message }}</div>
                         @enderror
+                    </div>
+                @else
+                    <div class="alert alert-info mb-4">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        Current status: <strong>{{ ucfirst($publication->status) }}</strong>.
+                        Only administrators can change the publication status.
                     </div>
                 @endif
                 

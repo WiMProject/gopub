@@ -147,16 +147,43 @@ The application will be available at http://localhost:8000
 After seeding, you can login with these accounts:
 
 ### Admin
-- Email: admin@gopub.com
+- Email: admin@example.com
 - Password: password
 
 ### Publisher
-- Email: publisher@gopub.com
+- Email: publisher1@example.com (up to publisher100@example.com)
 - Password: password
 
 ### User
-- Email: user@gopub.com
+- Email: user1@example.com (up to user100@example.com)
 - Password: password
+
+## Application Flow & Roles
+
+GoPub uses a role-based access control system with three roles:
+
+### User (default after registration)
+- Browse and search all published publications on the Explore page
+- View publication details
+- Download attached files (after login)
+- Manage their own profile
+
+### Publisher
+- Everything a regular user can do
+- Create new publications (with optional file attachment)
+- Edit and delete **their own** publications
+- View analytics for their own publications
+- Publications are submitted as **draft** and require admin approval before they are publicly visible
+
+### Admin
+- Everything a publisher can do
+- Manage all publications (including publish/reject drafts)
+- Manage all users (create, edit, delete, change roles)
+- View system-wide analytics on the dashboard
+
+### File Uploads
+Publication files (PDF, DOC, DOCX, max 10 MB) are stored on the `public` disk.
+Run `php artisan storage:link` after installation so uploaded files are publicly accessible.
 
 ## Usage
 

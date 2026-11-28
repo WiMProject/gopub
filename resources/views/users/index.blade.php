@@ -88,16 +88,16 @@
                                     </td>
                                     <td style="text-align: center; vertical-align: middle; padding: 12px 16px; color: #6b7280; font-size: 0.875rem;">{{ $user->email }}</td>
                                     <td style="text-align: center; vertical-align: middle; padding: 12px 16px;">
-                                        @if($user->role->name == 'admin')
+                                        @if($user->role && $user->role->name == 'admin')
                                             <span class="badge badge-danger">Admin</span>
-                                        @elseif($user->role->name == 'publisher')
+                                        @elseif($user->role && $user->role->name == 'publisher')
                                             <span class="badge badge-success">Publisher</span>
                                         @else
                                             <span class="badge badge-secondary">User</span>
                                         @endif
                                     </td>
                                     <td style="text-align: center; vertical-align: middle; padding: 12px 16px; color: #6b7280; font-size: 0.875rem;">{{ $user->institution ?? 'Not specified' }}</td>
-                                    <td style="text-align: center; vertical-align: middle; padding: 12px 16px; font-weight: 600; color: #374151;">{{ $user->publications->count() }}</td>
+                                    <td style="text-align: center; vertical-align: middle; padding: 12px 16px; font-weight: 600; color: #374151;">{{ $user->publications_count }}</td>
                                     <td style="text-align: center; vertical-align: middle; padding: 12px 16px;">
                                         <div class="action-buttons" style="display: flex !important; justify-content: center !important; align-items: center !important; width: 100%; gap: 4px;">
                                             <a href="{{ route('users.show', $user->id) }}" class="btn btn-sm btn-outline-primary" title="View" style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;">

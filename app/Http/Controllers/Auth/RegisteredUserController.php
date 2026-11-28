@@ -35,7 +35,10 @@ class RegisteredUserController extends Controller
         ]);
 
         // Get the default user role
-        $userRole = Role::where('name', 'user')->first();
+        $userRole = Role::firstOrCreate(
+            ['name' => 'user'],
+            ['description' => 'Regular user with limited access']
+        );
 
         $user = User::create([
             'name' => $request->name,

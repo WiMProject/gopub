@@ -10,16 +10,16 @@
                     GoPub is a platform for publishing, discovering, and managing academic content. Share your research with the world and find relevant publications in your field.
                 </p>
                 <div class="d-flex" style="animation: slideInLeft 1s ease-out 0.3s both;">
-                    <a href="{{ route('search') }}" class="btn btn-primary mr-3" style="background: linear-gradient(135deg, #3b82f6, #1d4ed8); border: none; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3); transform: translateY(0); transition: all 0.3s ease;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 8px 25px rgba(59, 130, 246, 0.4)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 15px rgba(59, 130, 246, 0.3)'">
-                        <i class="fas fa-search mr-1"></i> Browse Publications
+                    <a href="{{ route('publications.explore') }}" class="btn btn-primary mr-3" style="background: linear-gradient(135deg, #3b82f6, #1d4ed8); border: none; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3); transform: translateY(0); transition: all 0.3s ease;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 8px 25px rgba(59, 130, 246, 0.4)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 15px rgba(59, 130, 246, 0.3)'">
+                        <i class="fas fa-compass mr-1"></i> Explore Publications
                     </a>
                     @guest
                         <a href="{{ route('register') }}" class="btn btn-outline-primary" style="border: 2px solid #3b82f6; color: #3b82f6; font-weight: 600; transform: translateY(0); transition: all 0.3s ease;" onmouseover="this.style.transform='translateY(-2px)'; this.style.backgroundColor='#3b82f6'; this.style.color='white'" onmouseout="this.style.transform='translateY(0)'; this.style.backgroundColor='transparent'; this.style.color='#3b82f6'">
                             <i class="fas fa-user-plus mr-1"></i> Join Now
                         </a>
                     @else
-                        <a href="{{ route('publications.create') }}" class="btn btn-outline-primary" style="border: 2px solid #3b82f6; color: #3b82f6; font-weight: 600; transform: translateY(0); transition: all 0.3s ease;" onmouseover="this.style.transform='translateY(-2px)'; this.style.backgroundColor='#3b82f6'; this.style.color='white'" onmouseout="this.style.transform='translateY(0)'; this.style.backgroundColor='transparent'; this.style.color='#3b82f6'">
-                            <i class="fas fa-plus mr-1"></i> Create Publication
+                        <a href="{{ route('dashboard') }}" class="btn btn-outline-primary" style="border: 2px solid #3b82f6; color: #3b82f6; font-weight: 600; transform: translateY(0); transition: all 0.3s ease;" onmouseover="this.style.transform='translateY(-2px)'; this.style.backgroundColor='#3b82f6'; this.style.color='white'" onmouseout="this.style.transform='translateY(0)'; this.style.backgroundColor='transparent'; this.style.color='#3b82f6'">
+                            <i class="fas fa-tachometer-alt mr-1"></i> My Dashboard
                         </a>
                     @endguest
                 </div>
@@ -143,7 +143,7 @@
     <section class="mb-5">
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h2 style="font-size: 1.5rem; font-weight: 700; color: #1f2937; margin: 0;">Recent Publications</h2>
-            <a href="{{ route('search') }}" class="btn btn-sm btn-outline-primary">View All</a>
+            <a href="{{ route('publications.explore') }}" class="btn btn-sm btn-outline-primary">View All</a>
         </div>
         
         <div class="row">
@@ -197,8 +197,8 @@
                             <i class="fas fa-sign-in-alt mr-1"></i> Login
                         </a>
                     @else
-                        <a href="{{ route('publications.create') }}" class="btn btn-light text-primary">
-                            <i class="fas fa-plus mr-1"></i> Create Publication
+                        <a href="{{ route('dashboard') }}" class="btn btn-light text-primary">
+                            <i class="fas fa-tachometer-alt mr-1"></i> Go to Dashboard
                         </a>
                     @endguest
                 </div>

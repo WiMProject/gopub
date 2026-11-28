@@ -20,9 +20,9 @@
                     <h3 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 0.25rem;">{{ $user->name }}</h3>
                     <p style="color: #6b7280; margin-bottom: 1rem;">{{ $user->email }}</p>
                     
-                    @if($user->role->name == 'admin')
+                    @if($user->role && $user->role->name == 'admin')
                         <span class="badge badge-danger" style="font-size: 0.875rem; padding: 0.35rem 0.75rem;">Admin</span>
-                    @elseif($user->role->name == 'publisher')
+                    @elseif($user->role && $user->role->name == 'publisher')
                         <span class="badge badge-success" style="font-size: 0.875rem; padding: 0.35rem 0.75rem;">Publisher</span>
                     @else
                         <span class="badge badge-secondary" style="font-size: 0.875rem; padding: 0.35rem 0.75rem;">User</span>
@@ -35,7 +35,7 @@
                         </div>
                         <div class="d-flex justify-content-between mb-2">
                             <span style="color: #6b7280;">Publications:</span>
-                            <span style="font-weight: 500;">{{ $user->publications->count() }}</span>
+                            <span style="font-weight: 500;">{{ $user->publications_count ?? $user->publications->count() }}</span>
                         </div>
                         <div class="d-flex justify-content-between">
                             <span style="color: #6b7280;">Joined:</span>
